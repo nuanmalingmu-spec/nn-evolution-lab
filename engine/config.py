@@ -20,7 +20,9 @@ class EvolutionConfig:
     seq_len: int = 512
     micro_bs: int = 1
     accum: int = 16
-    dtype: str = "bf16"
+    dtype: str = "fp16"  # T4(sm_75)はBF16非対応。まずFP16を採用する
+    vocab_size: int = 151936
+    fp32_master: bool = False  # 実装依存。必要な場合だけFP32マスター重みを持つ
     optimizer: str = "adamw8bit"  # adamw8bit / adamw / adafactor
     lr: float = 1e-5
     weight_decay: float = 0.01
@@ -76,15 +78,20 @@ def estimate_vram(cfg: EvolutionConfig) -> dict[str, float]:
         * act_factor
         / 1024**3
     )
+    # logitsは語彙数に比例する。Batch8・seq512・vocab151936・FP32なら約2.49GBになる。
+    logits = cfg.micro_bs * cfg.seq_len * cfg.vocab_size * dtype_bytes / 1024**3
+    master = p * 4 / 1024**3 if cfg.fp32_master else 0.0
     overhead = 0.6
     if cfg.cpu_offload:
         opt = max(0.0, opt - p * 1.5 / 1024**3)
-    total = weights + grads + opt + act + overhead
+    total = weights + grads + master + opt + act + logits + overhead
     return {
         "weights_gb": round(weights, 3),
         "grads_gb": round(grads, 3),
+        "fp32_master_gb": round(master, 3),
         "optimizer_gb": round(opt, 3),
         "activations_gb": round(act, 3),
+        "logits_gb": round(logits, 3),
         "overhead_gb": round(overhead, 3),
         "total_gb": round(total, 3),
         "fits_8gb": total <= cfg.target_vram_gb,
@@ -101,6 +108,9 @@ def scale_plan(params_b: float, target_gb: float = 8.0) -> list[str]:
     if not estimate_vram(cfg)["fits_8gb"]:
         steps.append("gradient_checkpointing を有効化（活性値を大幅削減）")
         cfg.checkpointing = True
+    if not estimate_vram(cfg)["fits_8gb"] and cfg.fp32_master:
+        steps.append("FP32マスター重みを外す（実装依存。必要なら最後に復帰を検討）")
+        cfg.fp32_master = False
     if not estimate_vram(cfg)["fits_8gb"]:
         steps.append("Optimizer状態をCPUへオフロード")
         cfg.cpu_offload = True

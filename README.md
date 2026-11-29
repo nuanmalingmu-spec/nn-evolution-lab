@@ -53,22 +53,26 @@
 
 ## 0.5B / VRAM 8GB について
 
-ChatGPTが議長の円卓で整理した試算:
+ChatGPTが議長の円卓最終決定（`docs/FINAL_ROUNDTABLE_JA.md`）の試算:
 
-- 0.5B の BF16 重み: 約1GB
-- FP32 勾配: 約2GB
-- Adam の状態2つ（FP32）: 約4GB
-- 合計 約7GB ＋ 活性値 → **8GBでは通常の全パラメータ学習は厳しい**
+- T4（sm_75）は Tensor Core の BF16 非対応 → **FP16 を使う**
+- FP16 重み: 約1GB
+- FP32 勾配: 約2GB（実装依存）
+- FP32 マスター重み: 約2GB（実装依存。外せる実装なら外す）
+- AdamW8bit の状態: 約1GB
+- logits: batch1・seq512・語彙151936 なら FP16 で約0.156GB / FP32 で約0.311GB。
+  batch8・FP32 なら約2.49GBになるため、初期実験は batch1 に固定する。
+- 合計 約5〜7GB ＋ 活性値・CUDA作業領域 → **理論値ではなく `torch.cuda.max_memory_allocated()` で実測する**
 
-Colabノートブックでは、この問題に対して次を採用しています。
+初期設定と合格条件:
 
-- `torch.bfloat16`
-- `bitsandbytes` の `AdamW8bit`
-- `gradient_checkpointing_enable()`
-- シーケンス長512 / マイクロバッチ1 / 勾配蓄積16
+- 精度 `fp16` / Optimizer `AdamW8bit` / `gradient_checkpointing_enable()`
+- マイクロバッチ1 / シーケンス512 / 勾配蓄積16 / grad clip 1.0
+- 100 optimizer steps 完走・NaN/Inf 0件・**ピークVRAM 7.2GiB以下**・CKPT復元成功
 
-パラメータを増やすときは、8Bに固定するのではなく、段階的に増やしながら
-「8-bit Optimizer → チェックポイント → CPUオフロード → 選択的学習 → シーケンス長256」の順でメモリを削ります。
+パラメータを増やすときは、8Bに固定するのではなく、
+0.5B → 0.75B → 1B → 1.5B → 2B以上 と段階的に増やしながら
+「8-bit Optimizer → チェックポイント → FP32マスター削除 → CPUオフロード → シーケンス長256」の順で削ります。
 
 ### Mojo について
 
@@ -92,7 +96,14 @@ nn-evolution-lab/
 ├─ core/
 │  ├─ nn.py               # 小さなNN本体。重み・勾配・Optimizer・丸めを明示
 │  └─ experiments.py      # 比較実験・自動進化・レポート生成
-├─ tests/test_core.py     # 自動テスト
+├─ engine/                # 0.5B本体（下記セクション参照）
+├─ colab/
+│  └─ 00_baseline.ipynb   # 100step基準学習・VRAM実測・CKPT復元
+├─ docs/
+│  └─ FINAL_ROUNDTABLE_JA.md  # 議長ChatGPTの最終統合計画
+├─ tools/
+│  └─ make_baseline_notebook.py
+├─ tests/                 # 自動テスト（16件）
 ├─ experiments/           # 実行すると results.jsonl / best.json ができる
 └─ README.md              # この説明
 ```
@@ -123,7 +134,9 @@ git push origin main
 
 ```text
 engine/
-├─ config.py     # 0.5B設定・VRAM試算・パラメータ拡張時の削り順・突然変異
+├─ config.py     # 0.5B設定・VRAM試算（logits/FP32マスター込み）・削り順・突然変異
+├─ environment.py# GPU検査（torchが無いローカルでも安全。ColabでT4/FP16を確認）
+├─ baseline.py   # 100step基準学習・ピークVRAM実測・CKPT保存/復元
 ├─ mods.py       # RMSNorm / スパース化 / SDPA / 精度変換 / 局所学習 の改造
 ├─ trainer.py    # PyTorch学習ループ（勾配蓄積・実VRAM・NaN停止・CKPT保存）
 ├─ evolution.py  # 改造→学習→評価→継承の自動ループ
@@ -133,9 +146,10 @@ engine/
 
 ### Colabでの起動
 
-1. 画面の「ColabノートブックをDL」で `colab_05b.ipynb` を取得
-2. Google Colab で開く（ログイン済み・GPU T4選択）
-3. 上から順に実行 → `engine` をcloneして基準学習＋進化ループが回る
+1. **まず `colab/00_baseline.ipynb` を開く**（GitHub上にある。GPU T4を選択）
+   - 環境検査 → 0.5B読込 → 100step学習 → VRAM実測 → CKPT復元まで一発で回る
+2. 次に画面の「ColabノートブックをDL」で `colab_05b.ipynb` を取得
+3. 上から順に実行 → `engine` をcloneして改造＋進化ループが回る
 
 VRAM 8GBの目算は `engine/config.py` の `estimate_vram()` で確認できます。
 0.5B固定ではなく、`scale_plan()` に従って AdamW8bit → チェックポイント →
