@@ -148,6 +148,8 @@ engine/
 
 1. **まず `colab/00_baseline.ipynb` を開く**（GitHub上にある。GPU T4を選択）
    - 環境検査 → 0.5B読込 → 100step学習 → VRAM実測 → CKPT復元まで一発で回る
+   - **実行済みログ**: [reports/colab_baseline_100step.md](reports/colab_baseline_100step.md)
+     （100 steps 完走 / peak VRAM 3.846 GiB / NaN・Inf 0 / CKPT復元OK）
 2. 次に画面の「ColabノートブックをDL」で `colab_05b.ipynb` を取得
 3. 上から順に実行 → `engine` をcloneして改造＋進化ループが回る
 

@@ -1,0 +1,123 @@
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_auth.py:138: UserWarning: 
+Error while fetching `HF_TOKEN` secret value from your vault: 'Requesting secret HF_TOKEN timed out. Secrets can only be fetched when running from the Colab UI.'.
+  warnings.warn(f"\nError while fetching `HF_TOKEN` secret value from your vault: '{str(e)}'.")
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+config.json: 100%
+ 681/681 [00:00<00:00, 63.7kB/s]
+tokenizer_config.json: 100%
+ 7.23k/7.23k [00:00<00:00, 618kB/s]
+vocab.json: 100%
+ 2.78M/2.78M [00:00<00:00, 51.2MB/s]
+merges.txt: 100%
+ 1.67M/1.67M [00:00<00:00, 37.4MB/s]
+tokenizer.json: 100%
+ 7.03M/7.03M [00:00<00:00, 92.5MB/s]
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+
+model.safetensors: reconstructing file: 100%
+  988MB /  988MB, 70.4MB/s  
+model.safetensors: downloading bytes: 
+  855MB, 67.1MB/s  
+Loading weights: 100%
+ 290/290 [00:00<00:00, 348.29it/s]
+generation_config.json: 100%
+ 138/138 [00:00<00:00, 14.4kB/s]
+{
+  "steps": 100,
+  "optimizer": "adamw8bit",
+  "micro_bs": 1,
+  "seq_len": 512,
+  "accum": 16,
+  "grad_clip": 1.0,
+  "peak_vram_gib": 3.846,
+  "loss_finite": true,
+  "pass_7_2gib": true,
+  "history": [
+    {
+      "step": 1,
+      "loss": 13.64469,
+      "grad_norm": 133.875,
+      "peak_vram_gib": 2.953
+    },
+    {
+      "step": 10,
+      "loss": 15.47531,
+      "grad_norm": 46.6875,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 20,
+      "loss": 16.8659,
+      "grad_norm": 30.82812,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 30,
+      "loss": 17.32953,
+      "grad_norm": 21.23438,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 40,
+      "loss": 17.72731,
+      "grad_norm": 18.8125,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 50,
+      "loss": 18.38214,
+      "grad_norm": 23.85938,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 60,
+      "loss": 18.95222,
+      "grad_norm": 23.20312,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 70,
+      "loss": 19.45449,
+      "grad_norm": 16.42188,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 80,
+      "loss": 20.27545,
+      "grad_norm": 18.625,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 90,
+      "loss": 20.87418,
+      "grad_norm": 17.375,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 100,
+      "loss": 21.1711,
+      "grad_norm": 23.42188,
+      "peak_vram_gib": 3.846
+    }
+  ],
+  "environment": {
+    "torch_available": true,
+    "torch_version": "2.14.1+cu130",
+    "cuda_available": true,
+    "device": "Tesla T4",
+    "capability": [
+      7,
+      5
+    ],
+    "memory_gib": {
+      "free": 14.46,
+      "total": 14.56
+    },
+    "bf16_supported": true,
+    "fp16_supported": true
+  },
+  "checkpoint": "checkpoints/baseline.pt",
+  "restored": true
+}

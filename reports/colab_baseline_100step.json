@@ -1,0 +1,97 @@
+{
+  "steps": 100,
+  "optimizer": "adamw8bit",
+  "micro_bs": 1,
+  "seq_len": 512,
+  "accum": 16,
+  "grad_clip": 1.0,
+  "peak_vram_gib": 3.846,
+  "loss_finite": true,
+  "pass_7_2gib": true,
+  "history": [
+    {
+      "step": 1,
+      "loss": 13.64469,
+      "grad_norm": 133.875,
+      "peak_vram_gib": 2.953
+    },
+    {
+      "step": 10,
+      "loss": 15.47531,
+      "grad_norm": 46.6875,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 20,
+      "loss": 16.8659,
+      "grad_norm": 30.82812,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 30,
+      "loss": 17.32953,
+      "grad_norm": 21.23438,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 40,
+      "loss": 17.72731,
+      "grad_norm": 18.8125,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 50,
+      "loss": 18.38214,
+      "grad_norm": 23.85938,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 60,
+      "loss": 18.95222,
+      "grad_norm": 23.20312,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 70,
+      "loss": 19.45449,
+      "grad_norm": 16.42188,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 80,
+      "loss": 20.27545,
+      "grad_norm": 18.625,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 90,
+      "loss": 20.87418,
+      "grad_norm": 17.375,
+      "peak_vram_gib": 3.846
+    },
+    {
+      "step": 100,
+      "loss": 21.1711,
+      "grad_norm": 23.42188,
+      "peak_vram_gib": 3.846
+    }
+  ],
+  "environment": {
+    "torch_available": true,
+    "torch_version": "2.14.1+cu130",
+    "cuda_available": true,
+    "device": "Tesla T4",
+    "capability": [
+      7,
+      5
+    ],
+    "memory_gib": {
+      "free": 14.46,
+      "total": 14.56
+    },
+    "bf16_supported": true,
+    "fp16_supported": true
+  },
+  "checkpoint": "checkpoints/baseline.pt",
+  "restored": true
+}
