@@ -157,6 +157,16 @@ VRAM 8GBの目算は `engine/config.py` の `estimate_vram()` で確認できま
 0.5B固定ではなく、`scale_plan()` に従って AdamW8bit → チェックポイント →
 CPUオフロード → 選択的学習 → seq 256 の順に削りながらパラメータを増やします。
 
+### 寝てる間の自律改造（無料）
+
+`.github/workflows/nightly-evolution.yml` が **1時間ごと（UTC）** に
+`scripts/nightly_evolution.py` を実行します。public repo なので GitHub Actions の無料枠で動きます。
+ソースコードは書き換えず、許可された数値（lr / weight_decay / grad_clip / 層数 / 活性化 / 正規化 / Optimizer）だけを突然変異させ、
+勝った設定を `experiments/best.json` に自動コミットします。ログは `experiments/NIGHTLY_REPORT.md`。
+
+> 注意: 今の夜間ループは**小さなNNの設定改造**だけです。0.5B本体の改造ループ、会話・コーディング能力の学習はまだ含みません。
+> おもちゃ課題は既に100%なので「変更なし」が続くことがあります（勝ちが出ていないだけ）。
+
 PyTorchはローカルには入れていません（RTX 5060 8GBの実機検証は任意）。
 ローカルでは標準ライブラリの小さなNN（`core/`）で改造効果を検証し、
 重い学習はColabに回す役割分担です。

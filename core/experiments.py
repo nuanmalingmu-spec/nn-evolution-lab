@@ -148,7 +148,15 @@ def save_result(result: dict[str, Any]) -> None:
     with RESULTS_FILE.open("a", encoding="utf-8") as f:
         f.write(json.dumps(result, ensure_ascii=False) + "\n")
     best = load_best()
-    if not best or result["accuracy"] > best.get("accuracy", 0.0):
+    better = (
+        not best
+        or result["accuracy"] > best.get("accuracy", 0.0)
+        or (
+            result["accuracy"] == best.get("accuracy")
+            and result["loss"] < best.get("loss", float("inf"))
+        )
+    )
+    if better:
         BEST_FILE.write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
         )
@@ -227,9 +235,14 @@ def evolve(
     population: int = 4,
     base: dict[str, Any] | None = None,
     progress: Callable[[str, int, int], None] | None = None,
+    seed: int | None = None,
 ) -> dict[str, Any]:
-    """改造→学習→評価→継承を自動で回す最小ループ。"""
-    rng = random.Random(20261129)
+    """改造→学習→評価→継承を自動で回す最小ループ。
+
+    seed を渡すと毎回ちがう改造案を試せる（夜間自動実行用）。
+    省略時は従来どおり固定_seed で再現性を保つ。
+    """
+    rng = random.Random(20261129 if seed is None else seed)
     best = load_best() or {}
     current = normalize_config(best.get("config") or base)
     total = max(1, generations) * max(1, population)

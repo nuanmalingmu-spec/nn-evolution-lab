@@ -1,0 +1,37 @@
+name: Nightly self-tuning
+
+# public repo なので GitHub Actions の無料枠で動く。
+# 寝てる間も1時間ごとに「数値だけ」を改造して、勝った設定をコミットする。
+on:
+  schedule:
+    - cron: '0 * * * *'   # 毎時0分(UTC)
+  workflow_dispatch:      # 手動でも即実行できる
+
+permissions:
+  contents: write
+
+jobs:
+  evolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 数値だけを突然変異させて学習・評価・継承
+        run: python scripts/nightly_evolution.py --generations 2 --population 4
+
+      - name: 結果をコミットして Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add experiments/results.jsonl experiments/best.json \
+                  experiments/nightly_log.jsonl experiments/NIGHTLY_REPORT.md
+          if git diff --cached --quiet; then
+            echo "変更なし（今回は勝ちが出なかっただけ）"
+          else
+            git commit -m "nightly: evolve config $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
