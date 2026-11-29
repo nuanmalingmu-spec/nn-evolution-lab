@@ -117,6 +117,36 @@ git push origin main
 
 ---
 
+## 0.5B AI本体（engine/）
+
+最初に作りたかった「0.5Bモデルの根本改造・数値調整・自動学習」の本体です。
+
+```text
+engine/
+├─ config.py     # 0.5B設定・VRAM試算・パラメータ拡張時の削り順・突然変異
+├─ mods.py       # RMSNorm / スパース化 / SDPA / 精度変換 / 局所学習 の改造
+├─ trainer.py    # PyTorch学習ループ（勾配蓄積・実VRAM・NaN停止・CKPT保存）
+├─ evolution.py  # 改造→学習→評価→継承の自動ループ
+├─ colab.py      # Colabノートブック生成（画面のDLボタンはこれを出す）
+└─ mojo_kernels/ # Mojoカーネルの置き場所（任意。無ければPythonフックで動く）
+```
+
+### Colabでの起動
+
+1. 画面の「ColabノートブックをDL」で `colab_05b.ipynb` を取得
+2. Google Colab で開く（ログイン済み・GPU T4選択）
+3. 上から順に実行 → `engine` をcloneして基準学習＋進化ループが回る
+
+VRAM 8GBの目算は `engine/config.py` の `estimate_vram()` で確認できます。
+0.5B固定ではなく、`scale_plan()` に従って AdamW8bit → チェックポイント →
+CPUオフロード → 選択的学習 → seq 256 の順に削りながらパラメータを増やします。
+
+PyTorchはローカルには入れていません（RTX 5060 8GBの実機検証は任意）。
+ローカルでは標準ライブラリの小さなNN（`core/`）で改造効果を検証し、
+重い学習はColabに回す役割分担です。
+
+---
+
 ## ライセンス
 
 MIT License. 自由に使ってください。詳細は `LICENSE`。

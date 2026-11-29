@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from core import experiments
+from engine.colab import make_05b_notebook
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -216,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
         if path == "/api/notebook":
-            data = json.dumps(make_notebook(), ensure_ascii=False, indent=1).encode("utf-8")
+            data = json.dumps(make_05b_notebook(), ensure_ascii=False, indent=1).encode("utf-8")
             self._send(
                 200,
                 data,
