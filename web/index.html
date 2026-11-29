@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NN進化ラボ</title>
+<style>
+  :root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--good:#3fb950;--warn:#d29922}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI","Yu Gothic UI",sans-serif;line-height:1.65}
+  header{padding:22px 28px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  h1{font-size:22px;margin:0}
+  .pill{padding:4px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .pill.on{color:var(--good);border-color:var(--good)}
+  main{max-width:1100px;margin:0 auto;padding:24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  button{background:#21262d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer;font-size:14px;text-align:left}
+  button:hover{border-color:var(--accent);background:#1b2430}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button b{display:block;color:var(--accent);margin-bottom:4px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  input[type=number]{width:80px;background:#0d1117;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+  .bar{height:10px;background:#21262d;border-radius:999px;overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--good));transition:width .3s}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{color:var(--muted)}
+  .acc{color:var(--good);font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  a{color:var(--accent)}
+  pre{background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12px;max-height:320px}
+  .kpi{font-size:30px;color:var(--good);font-weight:700}
+  code{background:#0d1117;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>NN進化ラボ</h1>
+  <span class="pill" id="conn">読み込み中…</span>
+  <span class="pill" id="bestPill">最高精度: –</span>
+</header>
+<main>
+  <section class="card">
+    <h2>これが何か（30秒でわかる）</h2>
+    <p>ニューラルネットワークの「改造する数値」を1つずつ変えて、学習させて比較する実験箱です。
+       巨大なGPUやAPIキーは不要。まずは下のボタンを押すと、同じデータで <b>基準 → Optimizer → 構造 → 自動進化</b> の順に実験できます。</p>
+    <p class="muted">この画面は開発用の小さなNNです。Colabで0.5Bモデルを回すためのノートブックも下からダウンロードできます。</p>
+  </section>
+
+  <section class="card">
+    <h2>実験を実行</h2>
+    <div class="grid">
+      <button id="b-base"><b>① 基準モデル</b>いまの標準設定で学習</button>
+      <button id="b-opt"><b>② Optimizer比較</b>SGD / Momentum / Adam</button>
+      <button id="b-arch"><b>③ 構造比較</b>正規化・活性化・スパース・局所学習・int8</button>
+      <button id="b-evo"><b>④ 自動進化ループ</b>改造→学習→評価→継承</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label class="muted">世代数 <input type="number" id="gens" value="3" min="1" max="10"></label>
+      <label class="muted">1世代の個体数 <input type="number" id="pop" value="4" min="2" max="10"></label>
+      <button id="b-stop" style="max-width:180px">停止（次の実験から止める）</button>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="muted" id="msg">待機中</p>
+  </section>
+
+  <section class="card">
+    <h2>いまのベスト</h2>
+    <div class="kpi" id="kpi">–</div>
+    <p class="muted" id="bestdetail">実験をするとここに最高精度と設定が出ます。</p>
+  </section>
+
+  <section class="card">
+    <h2>実験結果（新しいものから）</h2>
+    <table><thead><tr><th>時刻</th><th>ラベル</th><th>正解率</th><th>損失</th><th>時間</th><th>設定</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="6" class="muted">まだ結果はありません</td></tr></tbody></table>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">レポート / Colab</h2>
+      <div class="row">
+        <button id="b-report" style="max-width:150px">レポート更新</button>
+        <a href="/api/notebook" download="colab_05b.ipynb"><button style="max-width:210px">ColabノートブックをDL</button></a>
+      </div>
+    </div>
+    <pre id="report">「レポート更新」を押すと実験一覧のMarkdownが出ます。</pre>
+  </section>
+
+  <section class="card">
+    <h2>開発の順番（ChatGPT議長の1週間プラン）</h2>
+    <ol class="muted">
+      <li><code>environment.py</code> → この画面の「これが何か」＋環境確認</li>
+      <li><code>baseline.py</code> → ① 基準モデル</li>
+      <li><code>optimizer_lab.py</code> → ② Optimizer比較</li>
+      <li><code>architecture_lab.py</code> → ③ 構造比較</li>
+      <li><code>trainer.py</code> → 各実験の学習・チェックポイント保存</li>
+      <li><code>evolution.py</code> → ④ 自動進化ループ</li>
+      <li><code>report.py</code> → レポートと <code>experiments/results.jsonl</code></li>
+    </ol>
+    <p class="muted">VRAM 8GB の目算: 0.5BのBF16重み≈1GB + FP32勾配≈2GB + Adam状態≈4GB = 約7GB。活性値を入れると厳しいので、
+       Colab版では AdamW8bit・勾配チェックポイント・勾配蓄積16・シーケンス512 を使います。詳細はDLしたノートブックに書いてあります。</p>
+  </section>
+</main>
+<script>
+const $ = (s)=>document.querySelector(s);
+async function api(path, opt){const r=await fetch(path,opt);return r.json().catch(()=>({}));}
+function post(path,obj){return api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj||{})});}
+async function run(kind){
+  const btn=$('b-'+kind); if(btn.disabled)return;
+  const opts={kind, generations:Number($('#gens').value)||3, population:Number($('#pop').value)||4};
+  const r=await post('/api/run',opts);
+  if(r.error)alert(r.error);
+}
+async function refresh(){
+  const s=await api('/api/state');
+  $('#conn').textContent=s.running?`実験中: ${s.kind}`:'待機中（サーバー応答あり）';
+  $('#conn').classList.toggle('on',!s.running);
+  $('#msg').textContent=s.message||'';
+  const pct=s.total?Math.round(100*(s.done||0)/s.total):0;
+  $('#bar').style.width=(s.running?Math.max(4,pct):0)+'%';
+  ['base','opt','arch','evo'].forEach(k=>$('#b-'+k).disabled=!!s.running);
+  const b=s.best||{};
+  $('#bestPill').textContent=b.accuracy?`最高精度: ${(b.accuracy*100).toFixed(1)}%`:'最高精度: –';
+  $('#kpi').textContent=b.accuracy?(b.accuracy*100).toFixed(1)+'%':'–';
+  if(b.accuracy){
+    const c=b.config||{};
+    $('#bestdetail').textContent=`Optimizer=${c.optimizer}, 隠れ=${c.n_hidden}, 正規化=${c.norm}, 活性化=${c.activation}, 精度=${c.precision}`;
+  }
+}
+async function refreshRows(){
+  const d=await api('/api/history'); const rows=(d.rows||[]).slice().reverse();
+  $('#rows').innerHTML=rows.length?rows.map(r=>{
+    const c=r.config||{};
+    const cfg=`${c.optimizer||''} / h=${c.n_hidden||''} / ${c.norm||''} / ${c.activation||''} / ${c.precision||''}`;
+    return `<tr><td class="muted">${new Date().toLocaleTimeString()}</td><td>${r.label||''}</td><td class="acc">${((r.accuracy||0)*100).toFixed(1)}%</td><td>${r.loss}</td><td>${r.seconds}s</td><td class="muted">${cfg}</td></tr>`;
+  }).join(''):'<tr><td colspan="6" class="muted">まだ結果はありません</td></tr>';
+}
+$('#b-base').onclick=()=>run('baseline');
+$('#b-opt').onclick=()=>run('optimizer');
+$('#b-arch').onclick=()=>run('architecture');
+$('#b-evo').onclick=()=>run('evolution');
+$('#b-stop').onclick=async()=>{await post('/api/stop',{});refresh();};
+$('#b-report').onclick=async()=>{const r=await fetch('/api/report');$('#report').textContent=await r.text();};
+refresh();refreshRows();
+setInterval(()=>{refresh();refreshRows();},2000);
+</script>
+</body>
+</html>
